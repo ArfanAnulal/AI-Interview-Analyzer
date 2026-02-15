@@ -51,14 +51,14 @@ export default function DashboardPage() {
       </div>
 
       {/* Info */}
-      <div className="glass-panel p-6">
+      {/* <div className="glass-panel p-6">
         <h2 className="text-sm font-medium text-foreground mb-2">System Info</h2>
         <div className="space-y-2 text-sm text-muted-foreground">
           <p>Backend: FastAPI (not connected)</p>
           <p>Database: PostgreSQL on AWS Aurora</p>
           <p>Storage: Amazon S3</p>
         </div>
-      </div>
+      </div> */}
     </div>
   );
 }

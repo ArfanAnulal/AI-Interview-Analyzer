@@ -1,79 +1,40 @@
-/* API Client - Central HTTP client for all API requests */
-/* TODO: connect to FastAPI backend */
+import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1';
+// Backend URL
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
 
-const getAuthHeaders = () => {
-  const token = localStorage.getItem('auth_token');
-  return token ? { Authorization: `Bearer ${token}` } : {};
-};
+const apiClient = axios.create({
+  baseURL: API_BASE_URL,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
 
-const apiClient = {
-  async request(endpoint, options: any = {}) {
-    const url = `${API_BASE_URL}${endpoint}`;
-    const config = {
-      headers: {
-        'Content-Type': 'application/json',
-        ...getAuthHeaders(),
-        ...(options.headers || {}),
-      },
-      ...options,
-    };
+// Request Interceptor (Add Token)
+apiClient.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem('auth_token');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
 
-    const response = await fetch(url, config);
-
-    if (response.status === 401) {
+// Response Interceptor (Handle 401)
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response && error.response.status === 401) {
+      // Clear token and redirect to login if 401
       localStorage.removeItem('auth_token');
-      window.location.href = '/login';
-      throw new Error('Unauthorized');
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login';
+      }
     }
-
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({}));
-      throw new Error(error.detail || 'Request failed');
-    }
-
-    return response.json();
-  },
-
-  get(endpoint) {
-    return this.request(endpoint, { method: 'GET' });
-  },
-
-  post(endpoint, data) {
-    return this.request(endpoint, {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
-  },
-
-  put(endpoint, data) {
-    return this.request(endpoint, {
-      method: 'PUT',
-      body: JSON.stringify(data),
-    });
-  },
-
-  delete(endpoint) {
-    return this.request(endpoint, { method: 'DELETE' });
-  },
-
-  /* For file uploads (CSV, etc.) */
-  async upload(endpoint, formData) {
-    const url = `${API_BASE_URL}${endpoint}`;
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { ...getAuthHeaders() },
-      body: formData,
-    });
-
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({}));
-      throw new Error(error.detail || 'Upload failed');
-    }
-
-    return response.json();
-  },
-};
+    return Promise.reject(error);
+  }
+);
 
 export default apiClient;

@@ -27,7 +27,7 @@ const App = () => (
             <Route path="/login" element={<LoginPage />} />
             <Route
               element={
-                <ProtectedRoute>
+                <ProtectedRoute roles={[1]}>
                   <AppLayout />
                 </ProtectedRoute>
               }

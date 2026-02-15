@@ -1,25 +1,24 @@
 /* Auth Service - handles login, logout, token management */
-/* TODO: connect to FastAPI backend */
 
 import apiClient from '@/services/apiClient';
 
 const AUTH_TOKEN_KEY = 'auth_token';
-const HASH_SALT = import.meta.env.VITE_HASH_SALT || 'default_salt';
 
 export const authService = {
   async login(email, password) {
-    /* TODO: connect FastAPI backend */
     try {
+      // Backend returns { access_token, token_type }
       const response = await apiClient.post('/auth/login', { email, password });
-      if (response.token) {
-        localStorage.setItem(AUTH_TOKEN_KEY, response.token);
+
+      if (response.data.access_token) {
+        localStorage.setItem(AUTH_TOKEN_KEY, response.data.access_token);
+        // Fetch user profile immediately after login to return full user object
+        const user = await this.getProfile();
+        return { user, token: response.data.access_token };
       }
-      return response;
+      return response.data;
     } catch (err) {
-      // Re-throw with a user-friendly message
-      if (err.message === 'Failed to fetch' || err.message?.includes('NetworkError')) {
-        throw new Error('Unable to connect to the server. Please ensure the backend is running.');
-      }
+      console.error("Login error:", err);
       throw err;
     }
   },
@@ -38,13 +37,12 @@ export const authService = {
   },
 
   async getProfile() {
-    /* TODO: connect FastAPI backend */
     try {
-      return await apiClient.get('/auth/me');
+      // Calls the new /auth/me endpoint
+      const response = await apiClient.get('/auth/me');
+      return response.data;
     } catch (err) {
-      if (err.message === 'Failed to fetch' || err.message?.includes('NetworkError')) {
-        throw new Error('Backend unavailable');
-      }
+      console.error("Get Profile error:", err);
       throw err;
     }
   },
