@@ -1,0 +1,4 @@
+cd backend; $env:PATH = "$(Get-Location)\venv\Scripts;$env:PATH"; python -m uvicorn main:app --reload
+admin@stellar.local
+123456
+cand@stellar.local
