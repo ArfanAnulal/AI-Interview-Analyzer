@@ -9,9 +9,10 @@ from dotenv import load_dotenv
 load_dotenv()  # Load .env before anything else
 
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from prisma import Prisma
-
+import os
 from routers import auth, candidate_auth, candidates, interviews, sessions, feedback, scores, analysis, questions, dashboard, interview_analysis
 
 db = Prisma()
@@ -29,6 +30,10 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan,
 )
+
+# Ensure uploads directory exists before mounting
+os.makedirs(os.path.join("app", "uploads"), exist_ok=True)
+app.mount("/uploads", StaticFiles(directory="app/uploads"), name="uploads")
 
 app.add_middleware(
     CORSMiddleware,
