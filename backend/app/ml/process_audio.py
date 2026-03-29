@@ -69,7 +69,8 @@ def count_filler_words(text: str, fillers=None):
     Uses regex for precise whole-word matching.
     """
     if fillers is None:
-        fillers = ["um", "uh", "like"]
+        # Whisper may spell them with double letters, so we catch common variants
+        fillers = ["um", "uh", "like", "umm", "uhh", "ah", "hmm"]
         
     total_count = 0
     text_lower = text.lower()
@@ -93,7 +94,13 @@ def extract_audio_and_transcribe(video_path: str) -> dict:
         
         # Transcribe audio using Whisper
         model = get_whisper_model()
-        result = model.transcribe(temp_wav_path)
+        
+        # We pass an initial_prompt filled with filler words. 
+        # This hints to Whisper's auto-regressive model that it should NOT filter these out.
+        result = model.transcribe(
+            temp_wav_path, 
+            initial_prompt="Um, let me think, like, uh, umm, well..."
+        )
         
         transcript_text = result.get("text", "")
         
