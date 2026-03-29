@@ -11,18 +11,18 @@ load_dotenv()  # Load .env before anything else
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
-from prisma import Prisma
+from fastapi.middleware.cors import CORSMiddleware
 import os
+from database import db
 from routers import auth, candidate_auth, candidates, interviews, sessions, feedback, questions, dashboard, interview_analysis
-
-db = Prisma()
-
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    await db.connect()
+    if not db.is_connected():
+        await db.connect()
     yield
-    await db.disconnect()
+    if db.is_connected():
+        await db.disconnect()
 
 
 app = FastAPI(

@@ -23,9 +23,19 @@ const apiClient = {
     const response = await fetch(url, config);
 
     if (response.status === 401) {
-      localStorage.removeItem('auth_token');
-      window.location.href = '/login';
-      throw new Error('Unauthorized');
+      const error = await response.json().catch(() => ({}));
+      let message = 'Unauthorized';
+      if (typeof error.detail === 'string') {
+        message = error.detail;
+      }
+      
+      // Do not redirect to login page if the request is actually an attempt to login
+      if (!endpoint.includes('/login')) {
+        localStorage.removeItem('auth_token');
+        window.location.href = '/login';
+      }
+      
+      throw new Error(message);
     }
 
     if (!response.ok) {

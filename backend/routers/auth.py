@@ -11,12 +11,8 @@ router = APIRouter()
 
 @router.post("/auth/login", response_model=LoginResponse)
 async def login(body: LoginRequest):
-    db = Prisma()
-    await db.connect()
-    try:
-        admin = await db.admin.find_unique(where={"email": body.email})
-    finally:
-        await db.disconnect()
+    from database import db
+    admin = await db.admin.find_unique(where={"email": body.email})
 
     if not admin or not verify_password(body.password, admin.password_hash):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
