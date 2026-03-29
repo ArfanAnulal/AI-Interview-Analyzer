@@ -6,3 +6,9 @@ passlib[bcrypt]>=1.7.4
 python-dotenv>=1.0.0
 python-multipart>=0.0.9
 pydantic[email]>=2.0.0
+
+# --- ML & Audio Processing Dependencies ---
+# IMPORTANT: To install PyTorch with correct CUDA (12.4) support on Windows, run this first:
+# pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu124
+openai-whisper
+imageio-ffmpeg

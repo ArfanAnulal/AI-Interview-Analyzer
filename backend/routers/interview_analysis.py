@@ -11,6 +11,8 @@ import os
 import uuid
 
 from fastapi import APIRouter, HTTPException, UploadFile, File
+from app.ml.process_audio import extract_audio_and_transcribe
+
 
 UPLOAD_DIR = os.path.join("app", "uploads")
 
@@ -46,14 +48,19 @@ async def analyze_interview(video: UploadFile = File(...)):
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Failed to save video: {exc}")
 
-    # Simulate ML processing delay
-    await asyncio.sleep(5)
-
-    # Clean up the temporary file
+    # Process audio and transcript
     try:
-        os.remove(temp_path)
-    except OSError:
-        pass  # Best-effort cleanup; don't fail the response over this
+        # Run ML processing in a separate thread so it doesn't block the async loop
+        ml_results = await asyncio.to_thread(extract_audio_and_transcribe, temp_path)
+        filler_words_count = ml_results["filler_words_count"]
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"ML processing failed: {exc}")
+    finally:
+        # Clean up the temporary video file
+        try:
+            os.remove(temp_path)
+        except OSError:
+            pass  # Best-effort cleanup
 
-    # Return hardcoded Wizard-of-Oz metrics
-    return {"score": 85, "filler_words": 3, "blinks": 12}
+    # Return mix of real and Wizard-of-Oz metrics
+    return {"score": 85, "filler_words": filler_words_count, "blinks": 12}
