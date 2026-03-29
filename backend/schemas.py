@@ -60,8 +60,6 @@ class CandidateOut(BaseModel):
         from_attributes = True
 
 
-# ── Interview ───────────────────────────────────────────────
-
 class InterviewCreate(BaseModel):
     interview_date: datetime
     interview_type: str
@@ -71,6 +69,11 @@ class InterviewCreate(BaseModel):
 class InterviewUpdate(BaseModel):
     interview_date: Optional[datetime] = None
     interview_type: Optional[str] = None
+    score: Optional[float] = None
+    filler_words: Optional[int] = None
+    blinks: Optional[int] = None
+    poor_posture: Optional[bool] = None
+    report_url: Optional[str] = None
 
 
 class InterviewOut(BaseModel):
@@ -78,9 +81,15 @@ class InterviewOut(BaseModel):
     interview_date: datetime
     interview_type: str
     candidate_id: str
+    score: Optional[float] = None
+    filler_words: Optional[int] = None
+    blinks: Optional[int] = None
+    poor_posture: Optional[bool] = None
+    report_url: Optional[str] = None
 
     class Config:
         from_attributes = True
+
 
 
 # ── FeedbackReport ──────────────────────────────────────────
@@ -109,30 +118,6 @@ class FeedbackReportOut(BaseModel):
         from_attributes = True
 
 
-# ── EvaluationScore ─────────────────────────────────────────
-
-class EvaluationScoreCreate(BaseModel):
-    technical_score: float
-    communication_score: float
-    overall_score: float
-    candidate_id: str
-
-
-class EvaluationScoreUpdate(BaseModel):
-    technical_score: Optional[float] = None
-    communication_score: Optional[float] = None
-    overall_score: Optional[float] = None
-
-
-class EvaluationScoreOut(BaseModel):
-    score_id: str
-    technical_score: float
-    communication_score: float
-    overall_score: float
-    candidate_id: str
-
-    class Config:
-        from_attributes = True
 
 
 # ── InterviewSession ────────────────────────────────────────
@@ -161,30 +146,6 @@ class InterviewSessionOut(BaseModel):
         from_attributes = True
 
 
-# ── Analysis ────────────────────────────────────────────────
-
-class AnalysisCreate(BaseModel):
-    facial_score: float
-    voice_score: float
-    behaviour_score: float
-    candidate_id: str
-
-
-class AnalysisUpdate(BaseModel):
-    facial_score: Optional[float] = None
-    voice_score: Optional[float] = None
-    behaviour_score: Optional[float] = None
-
-
-class AnalysisOut(BaseModel):
-    analysis_id: str
-    facial_score: float
-    voice_score: float
-    behaviour_score: float
-    candidate_id: str
-
-    class Config:
-        from_attributes = True
 
 
 # ── Question ────────────────────────────────────────────────

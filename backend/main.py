@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from prisma import Prisma
 import os
-from routers import auth, candidate_auth, candidates, interviews, sessions, feedback, scores, analysis, questions, dashboard, interview_analysis
+from routers import auth, candidate_auth, candidates, interviews, sessions, feedback, questions, dashboard, interview_analysis
 
 db = Prisma()
 
@@ -51,8 +51,6 @@ app.include_router(candidates.router, prefix="/api/v1", tags=["Candidates"])
 app.include_router(interviews.router, prefix="/api/v1", tags=["Interviews"])
 app.include_router(sessions.router,   prefix="/api/v1", tags=["Sessions"])
 app.include_router(feedback.router,   prefix="/api/v1", tags=["Feedback"])
-app.include_router(scores.router,     prefix="/api/v1", tags=["Scores"])
-app.include_router(analysis.router,            prefix="/api/v1", tags=["Analysis"])
 app.include_router(questions.router,           prefix="/api/v1", tags=["Questions"])
 app.include_router(dashboard.router,           prefix="/api/v1", tags=["Dashboard"])
 app.include_router(interview_analysis.router,  prefix="/api/v1", tags=["Interview Analysis"])

@@ -1,19 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/app_theme.dart';
 
 class ResultsScreen extends ConsumerWidget {
   final String interviewId;
+  final Map<String, dynamic>? interviewData;
 
-  const ResultsScreen({super.key, required this.interviewId});
+  const ResultsScreen({super.key, required this.interviewId, this.interviewData});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // TODO: Fetch results from API using interviewId
-    // Mock data for now
-    final overallScore = 85;
-    final feedback = "Great eye contact and clear speech. Try to minimize filler words.";
+    final data = interviewData ?? {};
+    final rawScore = data['score'];
+    final overallScore = rawScore != null ? (rawScore as num).toInt() : 0;
+    
+    final fillerWords = data['filler_words'] as int? ?? 0;
+    final blinks = data['blinks'] as int? ?? 0;
+    final poorPosture = data['poor_posture'] as bool? ?? false;
+    final reportUrl = data['report_url'] as String?;
+
+    // Internal UI calculations mappings from raw metrics
+    int speechClarity = (100 - (fillerWords * 5)).clamp(0, 100);
+    int confidence = poorPosture ? 50 : 100;
+    int eyeContact = (blinks >= 5 && blinks <= 25) ? 100 : (blinks > 25 ? (100 - (blinks - 25) * 4) : 60).clamp(0, 100);
+
+    final feedback = "Based on your latest session: you used $fillerWords filler words, blinked $blinks times, and had ${poorPosture ? 'suboptimal' : 'great'} posture. See your personalized tips in the full PDF report!";
 
     return Scaffold(
       appBar: AppBar(
@@ -39,9 +52,9 @@ class ResultsScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 16),
-            _buildCategoryScore('Confidence', 90, Colors.blue),
-            _buildCategoryScore('Speech Clarity', 80, Colors.green),
-            _buildCategoryScore('Posture', 85, Colors.orange),
+            _buildCategoryScore('Confidence', confidence, Colors.blue),
+            _buildCategoryScore('Speech Clarity', speechClarity, Colors.green),
+            _buildCategoryScore('Eye Contact', eyeContact, Colors.orange),
             const SizedBox(height: 32),
             const Text(
               'AI Feedback',
@@ -70,11 +83,27 @@ class ResultsScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 32),
             ElevatedButton.icon(
-              onPressed: () {
-                // TODO: Download PDF
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Downloading Report...')),
-                );
+              onPressed: () async {
+                if (reportUrl != null && reportUrl.isNotEmpty) {
+                  final uri = Uri.parse(reportUrl);
+                  try {
+                    if (await canLaunchUrl(uri)) {
+                      await launchUrl(uri, mode: LaunchMode.externalApplication);
+                    } else {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open report link.')));
+                      }
+                    }
+                  } catch (e) {
+                     if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error launching URL: $e')));
+                     }
+                  }
+                } else {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Report not available yet.')),
+                  );
+                }
               },
               icon: const Icon(Icons.download),
               label: const Text('Download Full Report'),

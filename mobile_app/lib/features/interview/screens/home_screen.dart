@@ -1,12 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import '../../../core/theme/app_theme.dart';
+import '../services/interview_service.dart';
 
-class HomeScreen extends StatelessWidget {
+final recentInterviewsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  final service = InterviewService();
+  return service.getInterviews();
+});
+
+class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final interviewsAsync = ref.watch(recentInterviewsProvider);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Interviews'),
@@ -38,9 +47,32 @@ class HomeScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          // TODO: Fetch from API
-          _buildSessionItem(context, 'Behavioral Interview', 'Today, 10:30 AM', '85%'),
-          _buildSessionItem(context, 'Technical Round', 'Yesterday', 'Pending'),
+          ...interviewsAsync.when(
+            data: (interviews) {
+              if (interviews.isEmpty) {
+                return [const Center(child: Text("No recent sessions yet. Start a new interview!"))];
+              }
+              return interviews.map((interview) {
+                final title = interview['interview_type'] ?? 'Interview';
+                final dateRaw = interview['interview_date'];
+                String dateStr = 'Unknown';
+                if (dateRaw != null) {
+                  try {
+                    final dt = DateTime.parse(dateRaw);
+                    dateStr = DateFormat('MMM d, yyyy - h:mm a').format(dt);
+                  } catch (_) {}
+                }
+                
+                final scoreVal = interview['score'];
+                final score = scoreVal != null ? '${scoreVal.toStringAsFixed(0)} / 100' : 'Pending';
+                final id = interview['interview_id'];
+                
+                return _buildSessionItem(context, title, dateStr, score, id, interview);
+              }).toList();
+            },
+            loading: () => [const Center(child: CircularProgressIndicator())],
+            error: (err, stack) => [Center(child: Text('Error: $err'))],
+          ),
         ],
       ),
     );
@@ -103,7 +135,7 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildSessionItem(BuildContext context, String title, String date, String score) {
+  Widget _buildSessionItem(BuildContext context, String title, String date, String score, String id, Map<String, dynamic> rawData) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
@@ -138,7 +170,7 @@ class HomeScreen extends StatelessWidget {
             ),
           ),
         ),
-        onTap: () => context.push('/results/123'), // Mock ID
+        onTap: () => context.push('/results/$id', extra: rawData),
       ),
     );
   }

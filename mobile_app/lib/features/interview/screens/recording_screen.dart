@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../services/interview_service.dart';
+import 'home_screen.dart';
 
 class RecordingScreen extends ConsumerStatefulWidget {
   const RecordingScreen({super.key});
@@ -136,16 +137,19 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen> {
 
       if (mounted) {
         Navigator.pop(context); // Close loader
-        context.replace('/home');
+        ref.invalidate(recentInterviewsProvider); // Refresh the home screen
+        
+        final id = result['interview_id'];
+        if (id != null) {
+          context.replace('/results/$id', extra: result);
+        } else {
+          context.replace('/home');
+        }
+        
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Analysis complete! '
-              'Score: ${result['score']}, '
-              'Filler words: ${result['filler_words']}, '
-              'Blinks: ${result['blinks']}',
-            ),
-            duration: const Duration(seconds: 6),
+          const SnackBar(
+            content: Text('Analysis complete! Check your new report.'),
+            duration: Duration(seconds: 4),
           ),
         );
       }

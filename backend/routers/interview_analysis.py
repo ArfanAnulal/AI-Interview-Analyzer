@@ -10,7 +10,10 @@ import asyncio
 import os
 import uuid
 
-from fastapi import APIRouter, HTTPException, UploadFile, File, Request
+from fastapi import APIRouter, HTTPException, UploadFile, File, Request, Depends
+from datetime import datetime, timezone
+from prisma import Prisma
+from routers.candidate_auth import get_current_candidate
 from app.ml.process_audio import extract_audio_and_transcribe
 from app.ml.process_video import analyze_video_metrics
 from app.ml.score_generator import calculate_heuristic_score, generate_pdf_report
@@ -22,7 +25,11 @@ router = APIRouter()
 
 
 @router.post("/analyze-interview")
-async def analyze_interview(request: Request, video: UploadFile = File(...)):
+async def analyze_interview(
+    request: Request, 
+    video: UploadFile = File(...), 
+    candidate=Depends(get_current_candidate)
+):
     """
     Prototype endpoint: accepts a video file, simulates ML analysis (5s delay),
     and returns hardcoded metrics. No real processing is performed.
@@ -84,9 +91,33 @@ async def analyze_interview(request: Request, video: UploadFile = File(...)):
     # Include request base URL to give absolute URL for mobile apps
     base_url = str(request.base_url).rstrip("/")
     report_url = f"{base_url}/uploads/{pdf_filename}"
+    
+    # Determine interview title
+    db = Prisma()
+    await db.connect()
+    try:
+        count = await db.interview.count(where={"candidate_id": candidate.candidate_id})
+        interview_title = f"Interview {count + 1}"
+
+        # Save to database
+        interview = await db.interview.create(
+            data={
+                "interview_date": datetime.now(timezone.utc),
+                "interview_type": interview_title,
+                "candidate_id": candidate.candidate_id,
+                "score": float(scores["overall"]),
+                "filler_words": filler_words_count,
+                "blinks": blink_count,
+                "poor_posture": poor_posture,
+                "report_url": report_url,
+            }
+        )
+    finally:
+        await db.disconnect()
 
     # Return mix of real and Wizard-of-Oz metrics
     return {
+        "interview_id": interview.interview_id,
         "score": scores["overall"], 
         "filler_words": filler_words_count, 
         "blinks": blink_count,

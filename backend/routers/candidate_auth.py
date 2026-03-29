@@ -5,7 +5,8 @@ from fastapi.security import OAuth2PasswordBearer
 from prisma import Prisma
 
 from auth_utils import verify_password, create_access_token
-from schemas import LoginRequest, CandidateLoginResponse, CandidateOut
+from schemas import LoginRequest, CandidateLoginResponse, CandidateOut, InterviewOut
+from typing import List
 
 router = APIRouter()
 
@@ -84,3 +85,18 @@ async def candidate_me(candidate=Depends(get_current_candidate)):
         phone=candidate.phone,
         admin_id=candidate.admin_id,
     )
+
+
+@router.get("/auth/candidate/interviews", response_model=List[InterviewOut])
+async def get_candidate_interviews(candidate=Depends(get_current_candidate)):
+    db = Prisma()
+    await db.connect()
+    try:
+        interviews = await db.interview.find_many(
+            where={"candidate_id": candidate.candidate_id},
+            order={"interview_date": "desc"}
+        )
+    finally:
+        await db.disconnect()
+    return interviews
+

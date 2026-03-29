@@ -39,7 +39,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/results/:id',
         builder: (context, state) {
           final id = state.pathParameters['id']!;
-          return ResultsScreen(interviewId: id);
+          final data = state.extra as Map<String, dynamic>?;
+          return ResultsScreen(interviewId: id, interviewData: data);
         },
       ),
       GoRoute(

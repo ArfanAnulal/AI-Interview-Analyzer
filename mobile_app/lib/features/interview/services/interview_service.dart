@@ -27,4 +27,10 @@ class InterviewService {
 
     return Map<String, dynamic>.from(response.data as Map);
   }
+
+  /// Fetches all interviews logic for the candidate
+  Future<List<Map<String, dynamic>>> getInterviews() async {
+    final response = await _dio.get('/auth/candidate/interviews');
+    return (response.data as List).map((e) => Map<String, dynamic>.from(e)).toList();
+  }
 }
