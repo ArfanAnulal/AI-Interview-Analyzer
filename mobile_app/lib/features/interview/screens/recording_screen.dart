@@ -1,8 +1,10 @@
 import 'package:camera/camera.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../services/interview_service.dart';
 
 class RecordingScreen extends ConsumerStatefulWidget {
   const RecordingScreen({super.key});
@@ -120,23 +122,43 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen> {
   }
 
   Future<void> _uploadVideo() async {
-    // Show loading
+    if (_videoPath == null) return;
+
+    // Show loading spinner
     showDialog(
       context: context,
       barrierDismissible: false,
       builder: (context) => const Center(child: CircularProgressIndicator()),
     );
 
-    // TODO: connect FastAPI backend
-    // Upload _videoPath to S3 via API
-    await Future.delayed(const Duration(seconds: 2)); // Simulate upload
+    try {
+      final result = await InterviewService().analyzeInterview(_videoPath!);
 
-    if (mounted) {
-      Navigator.pop(context); // Close loader
-      context.replace('/home'); // Return home
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Uploaded successfully! Analysis in progress.')),
-      );
+      if (mounted) {
+        Navigator.pop(context); // Close loader
+        context.replace('/home');
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Analysis complete! '
+              'Score: ${result['score']}, '
+              'Filler words: ${result['filler_words']}, '
+              'Blinks: ${result['blinks']}',
+            ),
+            duration: const Duration(seconds: 6),
+          ),
+        );
+      }
+    } on DioException catch (e) {
+      if (mounted) {
+        Navigator.pop(context); // Close loader
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Upload failed: ${e.message ?? 'Unknown error'}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     }
   }
 
@@ -155,7 +177,7 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen> {
           SizedBox.expand(
             child: CameraPreview(_controller!),
           ),
-          
+
           // Overlay
           SafeArea(
             child: Column(
@@ -171,14 +193,17 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen> {
                       ),
                       if (_isRecording)
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 6),
                           decoration: BoxDecoration(
                             color: Colors.red,
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: const Text(
                             'REC 00:00', // Timer placeholder
-                            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                            style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold),
                           ),
                         ),
                     ],
@@ -199,7 +224,8 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen> {
                       ),
                       child: _isRecording
                           ? const Center(
-                              child: Icon(Icons.stop, color: Colors.white, size: 32),
+                              child: Icon(Icons.stop,
+                                  color: Colors.white, size: 32),
                             )
                           : null,
                     ),
