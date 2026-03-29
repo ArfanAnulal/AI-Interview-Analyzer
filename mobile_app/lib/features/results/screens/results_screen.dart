@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -85,18 +86,18 @@ class ResultsScreen extends ConsumerWidget {
             ElevatedButton.icon(
               onPressed: () async {
                 if (reportUrl != null && reportUrl.isNotEmpty) {
-                  final uri = Uri.parse(reportUrl);
+                  // Replace localhost with 127.0.0.1 as Chrome sometimes prefers it
+                  String safeUrl = reportUrl.replaceAll('localhost', '127.0.0.1');
+                  final uri = Uri.parse(safeUrl);
                   try {
-                    if (await canLaunchUrl(uri)) {
-                      await launchUrl(uri, mode: LaunchMode.externalApplication);
-                    } else {
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open report link.')));
-                      }
-                    }
+                    await launchUrl(uri, mode: LaunchMode.externalApplication);
                   } catch (e) {
                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error launching URL: $e')));
+                        Clipboard.setData(ClipboardData(text: safeUrl));
+                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                          content: Text('Could not launch browser. Link copied to clipboard!\n$safeUrl'),
+                          duration: const Duration(seconds: 4),
+                        ));
                      }
                   }
                 } else {
