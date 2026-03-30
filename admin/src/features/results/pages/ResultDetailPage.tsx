@@ -16,11 +16,12 @@ export default function ResultDetailPage() {
     const fetchResult = async () => {
       try {
         const data = await resultsService.getResults();
-        // Find the specific interview using candidate_id mapped from the URL
-        const found = data.find((r: any) => r.candidate_id === id);
+        // Find the specific interview using interview_id mapped from the URL
+        const found = data.find((r: any) => r.interview_id === id);
         
         if (found) {
             setResult({
+              interview_id: found.interview_id,
               candidate_id: found.candidate_id,
               name: found.candidate.name,
               position: found.interview_type,
@@ -28,7 +29,8 @@ export default function ResultDetailPage() {
               score: found.score || 0,
               filler_words: found.filler_words ?? 0,
               blinks: found.blinks ?? 0,
-              poor_posture: found.poor_posture ?? false
+              poor_posture: found.poor_posture ?? false,
+              report_url: found.report_url
             });
         }
       } catch (error) {
@@ -41,7 +43,11 @@ export default function ResultDetailPage() {
   }, [id]);
 
   const handleDownload = () => {
-    if (result) alert(`Downloading detailed PDF report for ${result.name}...`);
+    if (result?.report_url) {
+      window.open(result.report_url.replace('localhost', '127.0.0.1'), '_blank');
+    } else {
+      alert('Report not yet generated.');
+    }
   };
 
   if (loading) return <LoadingSkeleton rows={12} columns={1} />;
@@ -57,13 +63,13 @@ export default function ResultDetailPage() {
     );
   }
 
-  /* Map the real AI metrics to the radar chart mock presentation */
+  /* Map the real AI metrics to the radar chart presentation */
   const radarData = [
-    { subject: 'Overall Performance', A: result.score, fullMark: 10 },
-    { subject: 'Speech Delivery', A: Math.max(1, 10 - (result.filler_words / 5)), fullMark: 10 },
-    { subject: 'Eye Contact', A: result.blinks > 30 ? 6 : 9.5, fullMark: 10 },
-    { subject: 'Posture/Presence', A: result.poor_posture ? 4 : 9.0, fullMark: 10 },
-    { subject: 'Confidence', A: 8.5, fullMark: 10 },
+    { subject: 'Overall Performance', A: result.score / 10, fullMark: 10 },
+    { subject: 'Speech Clarity', A: Math.max(0, 10 - (result.filler_words * 0.5)), fullMark: 10 },
+    { subject: 'Eye Contact', A: (result.blinks >= 5 && result.blinks <= 25) ? 10 : (result.blinks > 25 ? Math.max(0, 10 - (result.blinks - 25) * 0.4) : 7), fullMark: 10 },
+    { subject: 'Body Language', A: result.poor_posture ? 4 : 10, fullMark: 10 },
+    { subject: 'Confidence', A: Math.max(0, 10 - (result.filler_words * 0.2) - (result.poor_posture ? 2 : 0)), fullMark: 10 },
   ];
 
   return (
@@ -79,7 +85,7 @@ export default function ResultDetailPage() {
         <div>
           <h1 className="text-2xl font-semibold text-foreground">Interview Result</h1>
           <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
-            <span>Result #{id?.substring(0, 8)}</span>
+            <span>Result #{result.interview_id.substring(0, 8)}</span>
             <span>•</span>
             <span className="flex items-center gap-1">
               <Calendar className="w-3 h-3" />
@@ -187,16 +193,17 @@ export default function ResultDetailPage() {
           </div>
         </div>
 
-        {/* AI Feedback Mock Area */}
+        {/* AI Feedback Area (Dynamic) */}
         <div className="glass-panel p-6">
-          <h2 className="text-sm font-medium text-foreground mb-6">AI Executive Summary (Preview)</h2>
+          <h2 className="text-sm font-medium text-foreground mb-6">AI Executive Summary</h2>
           <div className="space-y-4">
             <div className="p-4 rounded-lg bg-green-500/5 border border-green-500/10">
               <h3 className="text-sm font-semibold text-green-500 mb-1">Strengths</h3>
               <ul className="list-disc pl-4 text-sm text-muted-foreground space-y-1">
                 <li>Demonstrated deep understanding of required technical stacks.</li>
-                <li>Clear and concise communication style {result.filler_words < 10 && 'with very few filler words (<10)'}.</li>
+                {result.filler_words < 10 && <li>Clear and concise communication style with very few filler words ({result.filler_words}).</li>}
                 {!result.poor_posture && <li>Strong body language and professional posture maintained throughout.</li>}
+                {result.blinks >= 5 && result.blinks <= 25 && <li>Excellent eye contact indicating steady focus.</li>}
               </ul>
             </div>
 
@@ -205,13 +212,14 @@ export default function ResultDetailPage() {
               <ul className="list-disc pl-4 text-sm text-muted-foreground space-y-1">
                 {result.filler_words >= 10 && <li>Filler word usage was slightly high ({result.filler_words}), consider practicing delivery.</li>}
                 {result.poor_posture && <li>AI detected poor posture during portions of the interview.</li>}
-                <li>Testing strategy was mentioned but lacked specific implementation details.</li>
+                {result.blinks > 25 && <li>High blink rate ({result.blinks}) may indicate nervousness.</li>}
+                {(result.filler_words < 10 && !result.poor_posture && result.blinks <= 25) && <li>No major red flags detected by AI framework!</li>}
               </ul>
             </div>
 
             <div className="mt-4 pt-4 border-t border-border">
               <p className="text-sm text-muted-foreground italic">
-                "Overall, {result.name} is a very strong candidate for the {result.position} role. Their technical depth combined with {result.score > 8 ? 'excellent' : 'good'} communication makes them a top contender."
+                "Overall, {result.name} is a {result.score >= 8 ? 'very strong' : 'moderate'} candidate for the {result.position} role. Their technical depth combined with {result.score > 8 ? 'excellent' : 'fair'} communication makes them a solid contender."
               </p>
             </div>
           </div>

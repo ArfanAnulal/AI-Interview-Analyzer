@@ -5,10 +5,16 @@ from fpdf import FPDF
 # The directory where reports are saved
 REPORTS_DIR = os.path.join("app", "uploads")
 
-def calculate_heuristic_score(blink_count: int, poor_posture: bool, filler_words_count: int) -> dict:
+def calculate_heuristic_score(blink_count: int, poor_posture: bool, filler_words_count: int, keyword_match_percentage: float = 100.0) -> dict:
     """
     Calculates a heuristic score based on interview metrics.
     Returns the overall score and the breakdown of components.
+    
+    Args:
+        blink_count: Total blinks detected in the video.
+        poor_posture: Whether poor posture was detected.
+        filler_words_count: Number of filler words in the transcript.
+        keyword_match_percentage: 0-100 float of how many expected keywords appeared.
     """
     # 1. Filler Words: Assume < 5 is good. Max penalty per word.
     # Base 100, lose 5 points per filler word.
@@ -28,16 +34,27 @@ def calculate_heuristic_score(blink_count: int, poor_posture: bool, filler_words
          blink_score = max(0, 100 - (blink_count - 25) * 4)
     else:
         blink_score = 80 # 1 to 4 blinks
+
+    # 4. Keyword Match: Direct use of the percentage as a score
+    keyword_score = min(100, max(0, keyword_match_percentage))
         
-    # Overall Score (weighted average - e.g. Filler 50%, Posture 25%, Blinks 25%)
-    overall_score = int(0.5 * filler_score + 0.25 * posture_score + 0.25 * blink_score)
+    # Overall Score (weighted average)
+    # Filler 40%, Keywords 20%, Posture 20%, Blinks 20%
+    overall_score = int(
+        0.40 * filler_score +
+        0.20 * keyword_score +
+        0.20 * posture_score +
+        0.20 * blink_score
+    )
     
     return {
         "overall": overall_score,
         "filler_words_score": filler_score,
         "posture_score": posture_score,
-        "blink_score": blink_score
+        "blink_score": blink_score,
+        "keyword_score": int(keyword_score),
     }
+
 
 class PDFReport(FPDF):
     def header(self):
@@ -114,6 +131,16 @@ def generate_pdf_report(metrics: dict, scores: dict) -> str:
     posture_text = "Suboptimal posture detected." if metrics["poor_posture"] else "Good posture maintained."
     pdf.cell(0, 6, f'  {posture_text}', new_x="LMARGIN", new_y="NEXT")
     pdf.set_text_color(0, 0, 0)
+    # 4. Content Relevance (Keyword Match)
+    pdf.set_font('helvetica', '', 12)
+    pdf.cell(80, 10, f'- Content Relevance (Keyword Match):', False)
+    pdf.cell(40, 10, f'{scores["keyword_score"]}/100', new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font('helvetica', 'I', 10)
+    pdf.set_text_color(100, 100, 100)
+    if "matched_keywords" in metrics:
+        keyword_str = ", ".join(metrics["matched_keywords"]) if metrics["matched_keywords"] else "None"
+        pdf.multi_cell(0, 6, f'  Matched keywords: {keyword_str}. ({metrics.get("matched_count", 0)}/{metrics.get("total_expected", 0)} expected)', new_x="LMARGIN", new_y="NEXT")
+    pdf.set_text_color(0, 0, 0)
     pdf.ln(10)
     
     # --- Advice Section ---
@@ -123,6 +150,8 @@ def generate_pdf_report(metrics: dict, scores: dict) -> str:
     pdf.set_font('helvetica', '', 12)
     
     advice = []
+    if scores.get('keyword_score', 0) < 60:
+        advice.append("Your response missed key expected topics. Ensure you specifically address the keywords associated with the question.")
     if scores['filler_words_score'] < 70:
         advice.append("Try to take a brief pause instead of using filler words like 'um' or 'uh'. This projects more confidence.")
     if scores['posture_score'] < 100:

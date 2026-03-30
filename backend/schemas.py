@@ -3,7 +3,7 @@ Pydantic request/response schemas for all API entities.
 """
 
 from pydantic import BaseModel, EmailStr
-from typing import Optional
+from typing import Optional, List
 from datetime import datetime
 
 
@@ -159,25 +159,22 @@ class InterviewSessionOut(BaseModel):
 
 class QuestionCreate(BaseModel):
     text: str
-    answer: str
-    category: str
-    difficulty: str
+    keywords: List[str] = []
+    time_limit: int = 120
     admin_id: Optional[str] = None
 
 
 class QuestionUpdate(BaseModel):
     text: Optional[str] = None
-    answer: Optional[str] = None
-    category: Optional[str] = None
-    difficulty: Optional[str] = None
+    keywords: Optional[List[str]] = None
+    time_limit: Optional[int] = None
 
 
 class QuestionOut(BaseModel):
     question_id: str
     text: str
-    answer: str
-    category: str
-    difficulty: str
+    keywords: List[str] = []
+    time_limit: int
     admin_id: str
 
     class Config:
