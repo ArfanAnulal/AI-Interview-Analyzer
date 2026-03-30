@@ -22,7 +22,12 @@ async def main():
 
     existing = await db.admin.find_unique(where={"email": email})
     if existing:
-        print(f"Admin '{email}' already exists (id={existing.admin_id}). Skipping.")
+        # Re-hash the password with updated bcrypt to fix any passlib-generated hashes
+        await db.admin.update(
+            where={"admin_id": existing.admin_id},
+            data={"password_hash": hash_password(password)},
+        )
+        print(f"Admin '{email}' already exists (id={existing.admin_id}). Password re-hashed.")
     else:
         admin = await db.admin.create(
             data={

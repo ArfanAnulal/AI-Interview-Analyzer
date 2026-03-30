@@ -3,6 +3,11 @@
 import apiClient from '@/services/apiClient';
 
 export const resultsService = {
+  /* Consolidated Results */
+  getResults() {
+    return apiClient.get('/interviews/results');
+  },
+
   /* Feedback Reports */
   getAllFeedback(candidateId?: string) {
     const query = candidateId ? `?candidate_id=${candidateId}` : '';

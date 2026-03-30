@@ -39,10 +39,9 @@ export default function DashboardPage() {
       path: '/candidates',
       color: 'text-blue-500'
     },
-    // Using fixed mock value '5' for interviews to match the mock results data
     {
       label: 'Interviews Completed',
-      value: 5,
+      value: stats.interviews,
       icon: FileBarChart,
       path: '/results',
       color: 'text-purple-500'

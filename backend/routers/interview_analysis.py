@@ -9,6 +9,7 @@ and returns hardcoded metrics.
 import asyncio
 import os
 import uuid
+import traceback
 
 from fastapi import APIRouter, HTTPException, UploadFile, File, Request, Depends
 from datetime import datetime, timezone
@@ -69,6 +70,7 @@ async def analyze_interview(
         blink_count = video_results["blink_count"]
         poor_posture = video_results["poor_posture"]
     except Exception as exc:
+        traceback.print_exc()
         raise HTTPException(status_code=500, detail=f"ML processing failed: {exc}")
     finally:
         # Clean up the temporary video file

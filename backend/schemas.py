@@ -91,6 +91,13 @@ class InterviewOut(BaseModel):
         from_attributes = True
 
 
+class InterviewResultOut(InterviewOut):
+    candidate: "CandidateOut"
+
+    class Config:
+        from_attributes = True
+
+
 
 # ── FeedbackReport ──────────────────────────────────────────
 
