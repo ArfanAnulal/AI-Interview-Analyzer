@@ -20,14 +20,17 @@ class ResultsScreen extends ConsumerWidget {
     final fillerWords = data['filler_words'] as int? ?? 0;
     final blinks = data['blinks'] as int? ?? 0;
     final poorPosture = data['poor_posture'] as bool? ?? false;
+    final keywordScore = data['keyword_score'] != null ? (data['keyword_score'] as num).toInt() : 100;
     final reportUrl = data['report_url'] as String?;
 
     // Internal UI calculations mappings from raw metrics
+    int keywordAccuracy = keywordScore;
     int speechClarity = (100 - (fillerWords * 5)).clamp(0, 100);
-    int confidence = poorPosture ? 50 : 100;
-    int eyeContact = (blinks >= 5 && blinks <= 25) ? 100 : (blinks > 25 ? (100 - (blinks - 25) * 4) : 60).clamp(0, 100);
+    int eyeContact = (blinks >= 5 && blinks <= 25) ? 100 : (blinks > 25 ? (100 - (blinks - 25) * 4) : 70).clamp(0, 100);
+    int bodyLanguage = poorPosture ? 40 : 100;
+    int confidence = ((speechClarity + bodyLanguage + eyeContact) ~/ 3);
 
-    final feedback = "Based on your latest session: you used $fillerWords filler words, blinked $blinks times, and had ${poorPosture ? 'suboptimal' : 'great'} posture. See your personalized tips in the full PDF report!";
+    final feedback = "Based on your latest session: you used $fillerWords filler words, blinked $blinks times, and had ${poorPosture ? 'suboptimal' : 'great'} posture. You hit $keywordAccuracy% of expected keywords. See your personalized tips in the full PDF report!";
 
     return Scaffold(
       appBar: AppBar(
@@ -42,7 +45,7 @@ class ResultsScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _buildScoreCard(overallScore),
+            _buildCircularScoreCard(overallScore),
             const SizedBox(height: 32),
             const Text(
               'Detailed Breakdown',
@@ -53,9 +56,11 @@ class ResultsScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 16),
-            _buildCategoryScore('Confidence', confidence, Colors.blue),
+            _buildCategoryScore('Keyword Accuracy', keywordAccuracy, Colors.purple),
             _buildCategoryScore('Speech Clarity', speechClarity, Colors.green),
             _buildCategoryScore('Eye Contact', eyeContact, Colors.orange),
+            _buildCategoryScore('Body Language', bodyLanguage, Colors.teal),
+            _buildCategoryScore('Confidence', confidence, Colors.blue),
             const SizedBox(height: 32),
             const Text(
               'AI Feedback',
@@ -106,11 +111,13 @@ class ResultsScreen extends ConsumerWidget {
                   );
                 }
               },
-              icon: const Icon(Icons.download),
-              label: const Text('Download Full Report'),
+              icon: const Icon(Icons.picture_as_pdf),
+              label: const Text('Download Full PDF Report', style: TextStyle(fontWeight: FontWeight.bold)),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.surfaceHighlight,
-                foregroundColor: AppTheme.textPrimary,
+                backgroundColor: AppTheme.primary,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
               ),
             ),
           ],
@@ -119,19 +126,16 @@ class ResultsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildScoreCard(int score) {
+  Widget _buildCircularScoreCard(int score) {
     return Container(
       padding: const EdgeInsets.all(32),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [AppTheme.primary, AppTheme.primaryVariant],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: AppTheme.surface,
         borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: AppTheme.border),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.primary.withOpacity(0.3),
+            color: Colors.black.withOpacity(0.05),
             blurRadius: 20,
             offset: const Offset(0, 10),
           ),
@@ -142,31 +146,51 @@ class ResultsScreen extends ConsumerWidget {
           const Text(
             'Overall Score',
             style: TextStyle(
-              color: Colors.white,
+              color: AppTheme.textSecondary,
               fontSize: 18,
               fontWeight: FontWeight.w500,
             ),
           ),
-          const SizedBox(height: 16),
-          Text(
-            '$score',
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 64,
-              fontWeight: FontWeight.bold,
+          const SizedBox(height: 24),
+          SizedBox(
+            height: 160,
+            width: 160,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                CircularProgressIndicator(
+                  value: score / 100,
+                  strokeWidth: 16,
+                  backgroundColor: AppTheme.surfaceHighlight,
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    score >= 80 ? Colors.green : (score >= 50 ? Colors.orange : Colors.red),
+                  ),
+                  strokeCap: StrokeCap.round,
+                ),
+                Center(
+                  child: Text(
+                    '$score',
+                    style: const TextStyle(
+                      color: AppTheme.textPrimary,
+                      fontSize: 48,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 24),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
+              color: (score >= 80 ? Colors.green : (score >= 50 ? Colors.orange : Colors.red)).withOpacity(0.1),
               borderRadius: BorderRadius.circular(20),
             ),
-            child: const Text(
-              'Excellent',
+            child: Text(
+              score >= 80 ? 'Excellent' : (score >= 50 ? 'Good' : 'Needs Improvement'),
               style: TextStyle(
-                color: Colors.white,
+                color: score >= 80 ? Colors.green : (score >= 50 ? Colors.orange : Colors.red),
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -178,7 +202,7 @@ class ResultsScreen extends ConsumerWidget {
 
   Widget _buildCategoryScore(String label, int score, Color color) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.only(bottom: 20),
       child: Column(
         children: [
           Row(
@@ -202,13 +226,13 @@ class ResultsScreen extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           LinearProgressIndicator(
             value: score / 100,
             backgroundColor: AppTheme.surfaceHighlight,
             valueColor: AlwaysStoppedAnimation<Color>(color),
-            borderRadius: BorderRadius.circular(4),
-            minHeight: 8,
+            borderRadius: BorderRadius.circular(8),
+            minHeight: 12,
           ),
         ],
       ),
