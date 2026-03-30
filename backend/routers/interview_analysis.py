@@ -11,13 +11,15 @@ import os
 import uuid
 import traceback
 
-from fastapi import APIRouter, HTTPException, UploadFile, File, Request, Depends
+from fastapi import APIRouter, HTTPException, UploadFile, File, Form, Request, Depends
 from datetime import datetime, timezone
 from prisma import Prisma
+import json
 from routers.candidate_auth import get_current_candidate
 from app.ml.process_audio import extract_audio_and_transcribe
 from app.ml.process_video import analyze_video_metrics
 from app.ml.score_generator import calculate_heuristic_score, generate_pdf_report
+from app.ml.keyword_matcher import calculate_keyword_match
 
 
 UPLOAD_DIR = os.path.join("app", "uploads")
@@ -29,6 +31,7 @@ router = APIRouter()
 async def analyze_interview(
     request: Request, 
     video: UploadFile = File(...), 
+    expected_keywords: str = Form("[]"),
     candidate=Depends(get_current_candidate)
 ):
     """
@@ -67,8 +70,20 @@ async def analyze_interview(
         ml_results, video_results = await asyncio.gather(audio_task, video_task)
         
         filler_words_count = ml_results["filler_words_count"]
+        transcript = ml_results.get("transcript", "")
         blink_count = video_results["blink_count"]
         poor_posture = video_results["poor_posture"]
+        
+        # Parse expected keywords
+        try:
+            parsed_keywords = json.loads(expected_keywords)
+            if not isinstance(parsed_keywords, list):
+                parsed_keywords = []
+        except json.JSONDecodeError:
+            parsed_keywords = []
+            
+        keyword_metrics = calculate_keyword_match(transcript, parsed_keywords)
+        keyword_match_percentage = keyword_metrics["match_percentage"]
     except Exception as exc:
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=f"ML processing failed: {exc}")
@@ -80,13 +95,16 @@ async def analyze_interview(
             pass  # Best-effort cleanup
 
     # Calculate score based on extracted metrics
-    scores = calculate_heuristic_score(blink_count, poor_posture, filler_words_count)
+    scores = calculate_heuristic_score(blink_count, poor_posture, filler_words_count, keyword_match_percentage)
     
     # Generate the PDF report
     metrics_data = {
         "blink_count": blink_count,
         "poor_posture": poor_posture,
-        "filler_words_count": filler_words_count
+        "filler_words_count": filler_words_count,
+        "matched_keywords": keyword_metrics["matched_keywords"],
+        "matched_count": keyword_metrics["matched_count"],
+        "total_expected": keyword_metrics["total_expected"]
     }
     pdf_filename = generate_pdf_report(metrics_data, scores)
     

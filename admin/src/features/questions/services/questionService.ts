@@ -5,31 +5,30 @@ import apiClient from '@/services/apiClient';
 export interface Question {
   question_id: string;
   text: string;
-  answer: string;
-  category: string;
-  difficulty: 'easy' | 'medium' | 'hard';
+  keywords: string[];
+  time_limit: number;
   admin_id: string;
 }
 
 export const questionService = {
   getAll(): Promise<Question[]> {
-    return apiClient.get('/questions');
+    return apiClient.get('/admin/questions');
   },
 
   getById(id: string): Promise<Question> {
-    return apiClient.get(`/questions/${id}`);
+    return apiClient.get(`/admin/questions/${id}`);
   },
 
-  create(data: { text: string; answer: string; category: string; difficulty: string }): Promise<Question> {
-    return apiClient.post('/questions', data);
+  create(data: Omit<Question, 'question_id' | 'admin_id'>): Promise<Question> {
+    return apiClient.post('/admin/questions', data);
   },
 
   update(id: string, data: Partial<Question>): Promise<Question> {
-    return apiClient.put(`/questions/${id}`, data);
+    return apiClient.put(`/admin/questions/${id}`, data);
   },
 
   delete(id: string): Promise<void> {
-    return apiClient.delete(`/questions/${id}`);
+    return apiClient.delete(`/admin/questions/${id}`);
   }
 };
 

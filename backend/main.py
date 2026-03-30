@@ -14,7 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.cors import CORSMiddleware
 import os
 from database import db
-from routers import auth, candidate_auth, candidates, interviews, sessions, feedback, questions, dashboard, interview_analysis
+from routers import auth, candidate_auth, candidates, interviews, sessions, feedback, questions, candidate_questions, dashboard, interview_analysis
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -51,9 +51,10 @@ app.include_router(candidates.router, prefix="/api/v1", tags=["Candidates"])
 app.include_router(interviews.router, prefix="/api/v1", tags=["Interviews"])
 app.include_router(sessions.router,   prefix="/api/v1", tags=["Sessions"])
 app.include_router(feedback.router,   prefix="/api/v1", tags=["Feedback"])
-app.include_router(questions.router,           prefix="/api/v1", tags=["Questions"])
-app.include_router(dashboard.router,           prefix="/api/v1", tags=["Dashboard"])
-app.include_router(interview_analysis.router,  prefix="/api/v1", tags=["Interview Analysis"])
+app.include_router(questions.router,              prefix="/api/v1", tags=["Questions"])
+app.include_router(candidate_questions.router,    prefix="/api/v1", tags=["Candidate Questions"])
+app.include_router(dashboard.router,              prefix="/api/v1", tags=["Dashboard"])
+app.include_router(interview_analysis.router,     prefix="/api/v1", tags=["Interview Analysis"])
 
 
 @app.get("/health")

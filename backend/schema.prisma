@@ -83,9 +83,8 @@ model InterviewSession {
 model Question {
   question_id String @id @default(uuid()) @db.Uuid
   text        String
-  answer      String @db.Text
-  category    String
-  difficulty  String
+  keywords    Json     @default("[]")
+  time_limit  Int      @default(120)
 
   admin_id String @db.Uuid
   admin    Admin  @relation(fields: [admin_id], references: [admin_id])
