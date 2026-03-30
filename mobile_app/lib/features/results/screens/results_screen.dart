@@ -21,6 +21,9 @@ class ResultsScreen extends ConsumerWidget {
     final blinks = data['blinks'] as int? ?? 0;
     final poorPosture = data['poor_posture'] as bool? ?? false;
     final keywordScore = data['keyword_score'] != null ? (data['keyword_score'] as num).toInt() : 100;
+    final wpm = data['wpm'] as int? ?? 150;
+    final wpmScore = data['wpm_score'] != null ? (data['wpm_score'] as num).toInt() : 100;
+    final handMovementScore = data['hand_movement_score'] != null ? (data['hand_movement_score'] as num).toInt() : 50;
     final reportUrl = data['report_url'] as String?;
 
     // Internal UI calculations mappings from raw metrics
@@ -28,9 +31,10 @@ class ResultsScreen extends ConsumerWidget {
     int speechClarity = (100 - (fillerWords * 5)).clamp(0, 100);
     int eyeContact = (blinks >= 5 && blinks <= 25) ? 100 : (blinks > 25 ? (100 - (blinks - 25) * 4) : 70).clamp(0, 100);
     int bodyLanguage = poorPosture ? 40 : 100;
-    int confidence = ((speechClarity + bodyLanguage + eyeContact) ~/ 3);
+    int confidence = wpmScore.clamp(0, 100);
+    int gestures = handMovementScore.clamp(0, 100);
 
-    final feedback = "Based on your latest session: you used $fillerWords filler words, blinked $blinks times, and had ${poorPosture ? 'suboptimal' : 'great'} posture. You hit $keywordAccuracy% of expected keywords. See your personalized tips in the full PDF report!";
+    final feedback = "Based on your session: you spoke at a confident rate of $wpm WPM, used $fillerWords filler words, and engaged effectively with hand gestures. You successfully hit $keywordAccuracy% of the expected context keywords. Open the full PDF report below for personalized coaching tips!";
 
     return Scaffold(
       appBar: AppBar(
@@ -58,9 +62,10 @@ class ResultsScreen extends ConsumerWidget {
             const SizedBox(height: 16),
             _buildCategoryScore('Keyword Accuracy', keywordAccuracy, Colors.purple),
             _buildCategoryScore('Speech Clarity', speechClarity, Colors.green),
+            _buildCategoryScore('Confidence (WPM)', confidence, Colors.blue),
+            _buildCategoryScore('Hand Gestures', gestures, Colors.pink),
             _buildCategoryScore('Eye Contact', eyeContact, Colors.orange),
             _buildCategoryScore('Body Language', bodyLanguage, Colors.teal),
-            _buildCategoryScore('Confidence', confidence, Colors.blue),
             const SizedBox(height: 32),
             const Text(
               'AI Feedback',

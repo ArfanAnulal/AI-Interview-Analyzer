@@ -7,6 +7,8 @@ import imageio_ffmpeg
 import torch
 import re
 import shutil
+import wave
+import contextlib
 
 # Whisper internally calls 'ffmpeg' via subprocess and expects the filename to be exactly 'ffmpeg.exe'.
 # The imageio_ffmpeg binary is named something like 'ffmpeg-win-x86_64-v7.1.exe'.
@@ -63,6 +65,15 @@ def extract_audio(video_path: str, output_wav_path: str):
         
     return output_wav_path
 
+def get_wav_duration(wav_path: str) -> float:
+    """
+    Reads the exact duration of a wav file in seconds using the standard python wave library.
+    """
+    with contextlib.closing(wave.open(wav_path, 'r')) as f:
+        frames = f.getnframes()
+        rate = f.getframerate()
+        return frames / float(rate)
+
 def count_filler_words(text: str, fillers=None):
     """
     Counts occurrences of common filler words ('um', 'uh', 'like') in the given text.
@@ -104,12 +115,19 @@ def extract_audio_and_transcribe(video_path: str) -> dict:
         
         transcript_text = result.get("text", "")
         
+        # Extract exact duration and compute Words Per Minute (WPM)
+        duration_seconds = get_wav_duration(temp_wav_path)
+        duration_minutes = duration_seconds / 60.0 if duration_seconds > 0 else 1.0
+        word_count = len(transcript_text.split())
+        wpm = int(word_count / duration_minutes) if duration_minutes > 0 else 0
+        
         # Calculate heuristics
         fillers_count = count_filler_words(transcript_text)
         
         return {
             "transcript": transcript_text,
-            "filler_words_count": fillers_count
+            "filler_words_count": fillers_count,
+            "wpm": wpm
         }
     finally:
         # Clean up temporary WAV

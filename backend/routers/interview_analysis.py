@@ -71,8 +71,11 @@ async def analyze_interview(
         
         filler_words_count = ml_results["filler_words_count"]
         transcript = ml_results.get("transcript", "")
+        wpm = ml_results.get("wpm", 150)
+        
         blink_count = video_results["blink_count"]
         poor_posture = video_results["poor_posture"]
+        hand_movement_score = video_results.get("hand_movement_score", 50)
         
         # Parse expected keywords
         try:
@@ -95,7 +98,7 @@ async def analyze_interview(
             pass  # Best-effort cleanup
 
     # Calculate score based on extracted metrics
-    scores = calculate_heuristic_score(blink_count, poor_posture, filler_words_count, keyword_match_percentage)
+    scores = calculate_heuristic_score(blink_count, poor_posture, filler_words_count, keyword_match_percentage, wpm, hand_movement_score)
     
     # Generate the PDF report
     metrics_data = {
@@ -104,7 +107,9 @@ async def analyze_interview(
         "filler_words_count": filler_words_count,
         "matched_keywords": keyword_metrics["matched_keywords"],
         "matched_count": keyword_metrics["matched_count"],
-        "total_expected": keyword_metrics["total_expected"]
+        "total_expected": keyword_metrics["total_expected"],
+        "wpm": wpm,
+        "hand_movement_score": hand_movement_score
     }
     pdf_filename = generate_pdf_report(metrics_data, scores)
     
@@ -143,5 +148,8 @@ async def analyze_interview(
         "blinks": blink_count,
         "poor_posture": poor_posture,
         "keyword_score": scores["keyword_score"],
+        "wpm": wpm,
+        "wpm_score": scores["wpm_score"],
+        "hand_movement_score": hand_movement_score,
         "report_url": report_url
     }

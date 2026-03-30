@@ -81,21 +81,32 @@ def calculate_shoulder_angle(left_shoulder, right_shoulder):
 
     return abs(angle_deg)
 
+def calculate_wrist_movement_variance(coords):
+    """Calculate the average frame-to-frame distance moved by a wrist."""
+    if len(coords) < 2:
+        return 0.0
+    total_dist = 0.0
+    for i in range(1, len(coords)):
+        p1 = coords[i-1]
+        p2 = coords[i]
+        dist = math.sqrt((p1[0] - p2[0])**2 + (p1[1] - p2[1])**2)
+        total_dist += dist
+    return total_dist / len(coords)
 
 def analyze_video_metrics(video_path: str) -> dict:
     """
-    Analyzes an interview video for blinks and posture using MediaPipe Tasks API.
-    Processes every 10th frame on the CPU.
+    Analyzes an interview video for blinks, posture, and hand movements.
+    Processes every 10th frame on the CPU using MediaPipe Tasks API.
 
     Returns:
-        dict: {"blink_count": int, "poor_posture": bool}
+        dict: {"blink_count": int, "poor_posture": bool, "hand_movement_score": int}
     """
     # Ensure model files are present (downloads on first run)
     _ensure_models_downloaded()
 
     cap = cv2.VideoCapture(video_path)
     if not cap.isOpened():
-        return {"blink_count": 0, "poor_posture": False}
+        return {"blink_count": 0, "poor_posture": False, "hand_movement_score": 0}
 
     fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
 
@@ -103,6 +114,8 @@ def analyze_video_metrics(video_path: str) -> dict:
     is_eyes_closed = False
     shoulder_angles = []
     shoulder_y_coords = []
+    left_wrist_coords = []
+    right_wrist_coords = []
     frame_count = 0
 
     # Configure FaceLandmarker for VIDEO mode
@@ -156,20 +169,28 @@ def analyze_video_metrics(video_path: str) -> dict:
                         blink_count += 1
                         is_eyes_closed = False
 
-            # --- Posture Evaluation (PoseLandmarker) ---
+            # --- Posture & Hand Gestures (PoseLandmarker) ---
             pose_result = pose_landmarker.detect_for_video(mp_image, timestamp_ms)
             if pose_result.pose_landmarks:
                 pose_lms = pose_result.pose_landmarks[0]  # first person
                 left_shoulder = pose_lms[11]   # LEFT_SHOULDER index
                 right_shoulder = pose_lms[12]  # RIGHT_SHOULDER index
+                left_wrist = pose_lms[15]      # LEFT_WRIST index
+                right_wrist = pose_lms[16]     # RIGHT_WRIST index
 
-                # Only consider if visibility is good
+                # Posture coordinates
                 if left_shoulder.visibility > 0.5 and right_shoulder.visibility > 0.5:
                     angle = calculate_shoulder_angle(left_shoulder, right_shoulder)
                     shoulder_angles.append(angle)
 
                     avg_y = (left_shoulder.y + right_shoulder.y) / 2.0
                     shoulder_y_coords.append(avg_y)
+                    
+                # Wrist movement coordinates
+                if left_wrist.visibility > 0.5:
+                    left_wrist_coords.append((left_wrist.x, left_wrist.y))
+                if right_wrist.visibility > 0.5:
+                    right_wrist_coords.append((right_wrist.x, right_wrist.y))
 
     finally:
         cap.release()
@@ -190,8 +211,21 @@ def analyze_video_metrics(video_path: str) -> dict:
         std_dev_y = math.sqrt(variance_y)
         if std_dev_y > 0.05:
             poor_posture = True
+            
+    # Calculate hand gestures score
+    left_variance = calculate_wrist_movement_variance(left_wrist_coords)
+    right_variance = calculate_wrist_movement_variance(right_wrist_coords)
+    
+    # Average movement per 10th frame roughly equates to engagement size
+    avg_movement = (left_variance + right_variance) / 2.0
+    
+    # A cumulative distance of > 0.015 mapped normalized coordinates per active sampled frame 
+    # typically represents moderate to strong continuous hand gestures.
+    # We map this gracefully from 0 to 100 limit.
+    hand_movement_score = min(100, int((avg_movement / 0.015) * 100))
 
     return {
         "blink_count": blink_count,
-        "poor_posture": poor_posture
+        "poor_posture": poor_posture,
+        "hand_movement_score": hand_movement_score
     }
