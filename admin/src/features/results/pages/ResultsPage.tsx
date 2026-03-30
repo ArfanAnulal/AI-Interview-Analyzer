@@ -25,7 +25,8 @@ export default function ResultsPage() {
           score: item.score || 0,
           filler_words: item.filler_words ?? 0,
           blinks: item.blinks ?? 0,
-          poor_posture: item.poor_posture ?? false
+          poor_posture: item.poor_posture ?? false,
+          report_url: item.report_url
         }));
         
         setResults(mappedData);
@@ -38,9 +39,13 @@ export default function ResultsPage() {
     fetchResults();
   }, []);
 
-  const handleDownloadReport = (e: React.MouseEvent, candidateName: string) => {
+  const handleDownloadReport = (e: React.MouseEvent, reportUrl: string | undefined) => {
     e.stopPropagation();
-    alert(`Downloading PDF report for ${candidateName}...`); // Mock action
+    if (reportUrl) {
+      window.open(reportUrl.replace('localhost', '127.0.0.1'), '_blank');
+    } else {
+      alert('Report not available.');
+    }
   };
 
   if (loading) return <LoadingSkeleton rows={6} columns={4} />;
@@ -134,14 +139,14 @@ export default function ResultsPage() {
                   <td className="p-4 text-right">
                     <div className="flex items-center justify-end gap-1">
                       <button
-                        onClick={() => navigate(`/results/${result.candidate_id}`)}
+                        onClick={() => navigate(`/results/${result.interview_id}`)}
                         className="p-2 rounded-lg hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors"
                         title="View Details"
                       >
                         <Eye className="w-4 h-4" />
                       </button>
                       <button
-                        onClick={(e) => handleDownloadReport(e, result.name)}
+                        onClick={(e) => handleDownloadReport(e, result.report_url)}
                         className="p-2 rounded-lg hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors"
                         title="Download Report"
                       >

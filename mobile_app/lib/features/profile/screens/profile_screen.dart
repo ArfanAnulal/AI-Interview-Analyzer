@@ -67,10 +67,10 @@ class ProfileScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 48),
-          _buildProfileItem(Icons.settings_outlined, 'Settings', () {}),
-          _buildProfileItem(Icons.help_outline, 'Help & Support', () {}),
-          _buildProfileItem(
-              Icons.privacy_tip_outlined, 'Privacy Policy', () {}),
+          // _buildProfileItem(Icons.settings_outlined, 'Settings', () {}),
+          // _buildProfileItem(Icons.help_outline, 'Help & Support', () {}),
+          // _buildProfileItem(
+          //     Icons.privacy_tip_outlined, 'Privacy Policy', () {}),
           const SizedBox(height: 32),
           ElevatedButton(
             onPressed: () async {
