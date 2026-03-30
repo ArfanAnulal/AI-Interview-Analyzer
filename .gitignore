@@ -70,3 +70,4 @@ desktop.ini
 # Temporary / scratch files
 git_status_output.txt
 *.tmp
+docs
