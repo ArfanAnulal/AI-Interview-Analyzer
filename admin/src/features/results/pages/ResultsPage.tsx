@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { FileBarChart, Download, Eye, Calendar, User, TrendingUp, AlertTriangle, CheckCircle, Activity, MessageSquare } from 'lucide-react';
+import { FileBarChart, Download, Eye, Calendar, User, TrendingUp, AlertTriangle, CheckCircle, Activity, MessageSquare, Mic, Hand } from 'lucide-react';
 import { EmptyState, LoadingSkeleton } from '@/shared/components/UIComponents';
 import { useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
@@ -26,6 +26,8 @@ export default function ResultsPage() {
           filler_words: item.filler_words ?? 0,
           blinks: item.blinks ?? 0,
           poor_posture: item.poor_posture ?? false,
+          wpm: item.wpm ?? 150,
+          hand_movement_score: item.hand_movement_score ?? 50,
           report_url: item.report_url
         }));
         
@@ -115,6 +117,14 @@ export default function ResultsPage() {
                       <div className="flex items-center gap-2">
                         <MessageSquare className="w-3.5 h-3.5 text-blue-500" />
                         <span className="text-muted-foreground">Filler Words: <span className="font-medium text-foreground">{result.filler_words}</span></span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Mic className="w-3.5 h-3.5 text-rose-500" />
+                        <span className="text-muted-foreground">WPM: <span className="font-medium text-foreground">{result.wpm}</span></span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Hand className="w-3.5 h-3.5 text-indigo-500" />
+                        <span className="text-muted-foreground">Gestures: <span className="font-medium text-foreground">{result.hand_movement_score}%</span></span>
                       </div>
                       <div className="flex items-center gap-2">
                         <Activity className="w-3.5 h-3.5 text-purple-500" />

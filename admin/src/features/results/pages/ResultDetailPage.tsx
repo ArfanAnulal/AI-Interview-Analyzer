@@ -30,6 +30,8 @@ export default function ResultDetailPage() {
               filler_words: found.filler_words ?? 0,
               blinks: found.blinks ?? 0,
               poor_posture: found.poor_posture ?? false,
+              wpm: found.wpm ?? 150,
+              hand_movement_score: found.hand_movement_score ?? 50,
               report_url: found.report_url
             });
         }
@@ -65,11 +67,12 @@ export default function ResultDetailPage() {
 
   /* Map the real AI metrics to the radar chart presentation */
   const radarData = [
-    { subject: 'Overall Performance', A: result.score / 10, fullMark: 10 },
-    { subject: 'Speech Clarity', A: Math.max(0, 10 - (result.filler_words * 0.5)), fullMark: 10 },
-    { subject: 'Eye Contact', A: (result.blinks >= 5 && result.blinks <= 25) ? 10 : (result.blinks > 25 ? Math.max(0, 10 - (result.blinks - 25) * 0.4) : 7), fullMark: 10 },
-    { subject: 'Body Language', A: result.poor_posture ? 4 : 10, fullMark: 10 },
-    { subject: 'Confidence', A: Math.max(0, 10 - (result.filler_words * 0.2) - (result.poor_posture ? 2 : 0)), fullMark: 10 },
+    { subject: 'Overall Score', A: result.score, fullMark: 10 },
+    { subject: 'Speech Clarity', A: Math.max(0, 10 - (result.filler_words * 0.5))*10, fullMark: 10 },
+    { subject: 'Eye Contact', A: (result.blinks >= 5 && result.blinks <= 25) ? 10*10 : (result.blinks > 25 ? Math.max(0, 10 - (result.blinks - 25) * 0.4) : 7)*10, fullMark: 10 },
+    { subject: 'Body Language', A: result.poor_posture ? 4*10 : 10*10, fullMark: 10 },
+    { subject: 'Confidence', A: Math.min(10, Math.max(0, 10 - Math.abs(145 - result.wpm) / 10))*10, fullMark: 10 },
+    { subject: 'Hand Gestures', A: result.hand_movement_score / 10*10, fullMark: 10 },
   ];
 
   return (
@@ -95,7 +98,7 @@ export default function ResultDetailPage() {
         </div>
         <button
           onClick={handleDownload}
-          className="ml-auto btn-gradient text-sm flex items-center gap-2 px-4 py-2"
+          className="ml-auto btn-gradient text-sm flex items-center gap-2 px-6 py-2.5 font-semibold active:scale-95 transition-all shadow-md"
         >
           <Download className="w-4 h-4" /> Download PDF report
         </button>
@@ -130,36 +133,37 @@ export default function ResultDetailPage() {
       </div>
 
       {/* Score Overview Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="glass-panel p-5 relative overflow-hidden">
-          <div className="absolute top-0 right-0 p-4 opacity-10 text-blue-500">
-            <TrendingUp className="w-12 h-12" />
-          </div>
-          <p className="text-sm text-muted-foreground font-medium">Filler Words Detected</p>
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <div className="glass-panel p-5 relative overflow-hidden flex flex-col justify-center">
+          <p className="text-sm text-muted-foreground font-medium">Filler Words</p>
           <div className="flex items-baseline gap-2 mt-2">
             <span className="text-3xl font-bold text-blue-500">{result.filler_words}</span>
-            <span className="text-sm text-muted-foreground">count</span>
           </div>
         </div>
-        <div className="glass-panel p-5 relative overflow-hidden">
-          <div className="absolute top-0 right-0 p-4 opacity-10 text-purple-500">
-            <TrendingUp className="w-12 h-12" />
-          </div>
-          <p className="text-sm text-muted-foreground font-medium">Blinks Count</p>
+        <div className="glass-panel p-5 flex flex-col justify-center">
+          <p className="text-sm text-muted-foreground font-medium">Eye Blinks</p>
           <div className="flex items-baseline gap-2 mt-2">
             <span className="text-3xl font-bold text-purple-500">{result.blinks}</span>
-            <span className="text-sm text-muted-foreground">count</span>
           </div>
         </div>
-        <div className="glass-panel p-5 relative overflow-hidden">
-          <div className={`absolute top-0 right-0 p-4 opacity-10 ${result.poor_posture ? 'text-amber-500' : 'text-green-500'}`}>
-            <TrendingUp className="w-12 h-12" />
-          </div>
-          <p className="text-sm text-muted-foreground font-medium">Posture Status</p>
+        <div className="glass-panel p-5 flex flex-col justify-center">
+          <p className="text-sm text-muted-foreground font-medium">Posture</p>
           <div className="flex items-baseline gap-2 mt-2">
             <span className={`text-3xl font-bold ${result.poor_posture ? 'text-amber-500' : 'text-green-500'}`}>
               {result.poor_posture ? 'Poor' : 'Good'}
             </span>
+          </div>
+        </div>
+        <div className="glass-panel p-5 flex flex-col justify-center">
+          <p className="text-sm text-muted-foreground font-medium">WPM Rate</p>
+          <div className="flex items-baseline gap-2 mt-2">
+            <span className="text-3xl font-bold text-rose-500">{result.wpm}</span>
+          </div>
+        </div>
+        <div className="glass-panel p-5 flex flex-col justify-center">
+          <p className="text-sm text-muted-foreground font-medium">Gestures</p>
+          <div className="flex items-baseline gap-2 mt-2">
+            <span className="text-3xl font-bold text-indigo-500">{result.hand_movement_score}%</span>
           </div>
         </div>
       </div>

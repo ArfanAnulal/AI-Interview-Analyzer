@@ -42,11 +42,13 @@ model Interview {
   interview_date DateTime
   interview_type String
 
-  score          Float?
-  filler_words   Int?
-  blinks         Int?
-  poor_posture   Boolean?
-  report_url     String?
+  score               Float?
+  filler_words        Int?
+  blinks              Int?
+  poor_posture        Boolean?
+  wpm                 Int?
+  hand_movement_score Int?
+  report_url          String?
 
   candidate_id   String   @db.Uuid
   candidate      Candidate @relation(fields: [candidate_id], references: [candidate_id])

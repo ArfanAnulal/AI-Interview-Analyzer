@@ -73,6 +73,8 @@ class InterviewUpdate(BaseModel):
     filler_words: Optional[int] = None
     blinks: Optional[int] = None
     poor_posture: Optional[bool] = None
+    wpm: Optional[int] = None
+    hand_movement_score: Optional[int] = None
     report_url: Optional[str] = None
 
 
@@ -85,6 +87,8 @@ class InterviewOut(BaseModel):
     filler_words: Optional[int] = None
     blinks: Optional[int] = None
     poor_posture: Optional[bool] = None
+    wpm: Optional[int] = None
+    hand_movement_score: Optional[int] = None
     report_url: Optional[str] = None
 
     class Config:

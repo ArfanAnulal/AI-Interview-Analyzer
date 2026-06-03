@@ -134,6 +134,8 @@ async def analyze_interview(
                 "filler_words": filler_words_count,
                 "blinks": blink_count,
                 "poor_posture": poor_posture,
+                "wpm": wpm,
+                "hand_movement_score": hand_movement_score,
                 "report_url": report_url,
             }
         )
