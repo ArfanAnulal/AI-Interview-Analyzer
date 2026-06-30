@@ -1,4 +1,15 @@
-cd backend; $env:PATH = "$(Get-Location)\venv\Scripts;$env:PATH"; python -m uvicorn main:app --reload
+# 1. Create a new virtual environment
+python -m venv venv_311
+
+# 2. Activate it
+.\venv_311\Scripts\activate
+
+# 3. First, install PyTorch (as per the note in your requirements.txt)
+pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121
+
+# 4. Then install everything else exactly as it was
+pip install -r backend/requirements-frozen.txt
+
 
 
 cd backend; $env:PATH = "$(Split-Path (Get-Location) -Parent)\venv_311\Scripts;$env:PATH"; python -m uvicorn main:app --reload
